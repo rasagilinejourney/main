@@ -1,5 +1,4 @@
-## Premissas
+## 
 
 
-## Regras fixas
-
+## 
