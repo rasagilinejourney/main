@@ -16,6 +16,7 @@
     --grid: #ececea;
     --series-1: #257de0;
     --accent: #257de0;
+    --danger: #c62828;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -28,6 +29,7 @@
       --grid: #2a2a2a;
       --series-1: #338ced;
       --accent: #338ced;
+      --danger: #ef7070;
     }
   }
   * { box-sizing: border-box; }
@@ -37,6 +39,7 @@
     color: var(--text-primary);
     font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
+  button, input, textarea { font: inherit; color: inherit; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
   header .wrap {
     display: flex; flex-wrap: wrap; gap: 12px 24px;
@@ -44,30 +47,34 @@
     padding-top: 28px; padding-bottom: 16px;
   }
   h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
   .period { display: flex; gap: 4px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
   .period[hidden] { display: none; }
   .period button {
     border: 0; background: none; color: var(--text-secondary);
-    font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+    font-size: 13px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
   }
   .period button[aria-pressed="true"] { background: var(--page); color: var(--text-primary); font-weight: 600; }
   nav { border-bottom: 1px solid var(--border); }
   nav .wrap { display: flex; gap: 4px; overflow-x: auto; }
   nav button {
     border: 0; background: none; color: var(--text-secondary);
-    font: inherit; padding: 10px 12px; cursor: pointer; white-space: nowrap;
+    padding: 10px 12px; cursor: pointer; white-space: nowrap;
     border-bottom: 2px solid transparent; margin-bottom: -1px;
   }
   nav button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent); font-weight: 600; }
   main.wrap { padding-top: 20px; padding-bottom: 60px; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .muted { color: var(--text-secondary); font-size: 13px; }
-  a.btn {
-    display: inline-block; text-decoration: none; font-size: 13px; font-weight: 600;
+  .btn {
+    display: inline-block; font-size: 13px; font-weight: 600; cursor: pointer;
     color: var(--text-primary); background: var(--surface-1);
     border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px;
   }
-  a.btn:hover { border-color: var(--text-secondary); }
+  .btn:hover { border-color: var(--text-secondary); }
+  .btn.primary { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+  .link { border: 0; background: none; padding: 0; cursor: pointer; font-size: 12px; color: var(--text-secondary); text-decoration: underline; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 20px; }
   .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
   .chart h2 { font-size: 13px; font-weight: 600; margin: 0; color: var(--text-secondary); }
@@ -84,15 +91,13 @@
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .empty { padding: 28px 16px; text-align: center; color: var(--text-secondary); }
   .entry { margin-bottom: 12px; }
-  .entry > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
-  .entry > header strong { font-size: 16px; }
-  .entry > header a { font-size: 12px; color: var(--text-secondary); }
+  .entry > header, .side > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .entry > header { margin-bottom: 4px; }
+  .entry > header strong, .side > header strong { font-size: 16px; }
   .page { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 12px; align-items: start; }
   .page .entry { margin: 0; }
   .side { padding: 14px 0 4px; }
-  .side > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 16px 6px; }
-  .side > header strong { font-size: 16px; }
-  .side > header a { font-size: 12px; color: var(--text-secondary); }
+  .side > header { padding: 0 16px 6px; }
   .side th, .side td { padding: 7px 16px; white-space: normal; }
   .side td:first-child { font-weight: 600; }
   @media (max-width: 720px) { .page { grid-template-columns: 1fr; } }
@@ -110,20 +115,51 @@
     font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   #tip b { display: block; font-size: 13px; }
-  .more { display: block; margin: 16px auto 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
-    color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 6px 14px; }
+  .more { display: block; margin: 16px auto 0; }
+
+  dialog {
+    width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
+    border: 1px solid var(--border); border-radius: 14px; padding: 0;
+    background: var(--surface-1); color: var(--text-primary);
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+  dialog form { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; max-height: calc(100vh - 26px); }
+  dialog h2 { margin: 0; font-size: 17px; }
+  .dbody { overflow: auto; min-height: 0; }
+  .dbody p, .dbody ol { margin: 0 0 10px; font-size: 14px; }
+  .dbody ol { padding-left: 20px; }
+  .field { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px; }
+  .field input { display: block; width: 100%; margin-top: 4px; }
+  dialog input, dialog textarea {
+    background: var(--page); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 14px;
+  }
+  dialog input:focus, dialog textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  dialog textarea { display: block; width: 100%; min-height: 46vh; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; line-height: 1.5; }
+  .gridwrap { overflow-x: auto; }
+  table.edit th, table.edit td { padding: 3px; border: 0; }
+  table.edit input { width: 100%; min-width: 120px; }
+  table.edit th input { font-weight: 600; }
+  .x { border: 0; background: none; cursor: pointer; font-size: 18px; line-height: 1; color: var(--text-secondary); padding: 4px 8px; border-radius: 6px; }
+  .x:hover { color: var(--danger); }
+  .rowbtns { display: flex; gap: 8px; margin-top: 8px; }
+  .err { margin: 0; color: var(--danger); font-size: 13px; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
     <h1>Diário de rasagilina</h1>
-    <div class="period" id="period" role="group" aria-label="Período"></div>
+    <div class="tools">
+      <div class="period" id="period" role="group" aria-label="Período"></div>
+      <button class="btn" id="auth"></button>
+    </div>
   </div>
 </header>
 <nav><div class="wrap" id="tabs" role="tablist"></div></nav>
 <main class="wrap" id="view"><p class="muted">Carregando…</p></main>
 <div id="tip" hidden></div>
+<dialog id="dlg"></dialog>
 
 <script>
 const FALLBACK = { owner: 'rasagilinejourney', repo: 'main' };
@@ -133,18 +169,30 @@ const INDEX_FILE = 'index.md';
 const SUBSTANCES_FILE = 'substancias.csv';
 const PERIODS = [['7 dias', 7], ['30 dias', 30], ['90 dias', 90], ['Tudo', null]];
 const PAGE_SIZE = 10;
+const TOKEN_KEY = 'gh_token';
 
 const onPages = location.hostname.endsWith('.github.io');
 const OWNER = onPages ? location.hostname.split('.')[0] : FALLBACK.owner;
 const REPO = onPages ? (location.pathname.split('/')[1] || FALLBACK.repo) : FALLBACK.repo;
-const GH = `https://github.com/${OWNER}/${REPO}`;
-const API = `https://api.github.com/repos/${OWNER}/${REPO}/contents`;
+const REPO_API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+const API = `${REPO_API}/contents`;
 
 const state = { days: 30, tab: null, tabs: [], listFailed: false, shown: {} };
 const cache = new Map();
 const $ = (sel) => document.querySelector(sel);
 const view = $('#view');
 const tip = $('#tip');
+const dlg = $('#dlg');
+
+let token = null;
+try { token = localStorage.getItem(TOKEN_KEY); } catch (e) { /* armazenamento indisponível */ }
+
+function setToken(t) {
+  token = t || null;
+  try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) { /* idem */ }
+  cache.clear();
+}
+const auth = () => (token ? { Authorization: `Bearer ${token}` } : {});
 
 /* ---------- helpers ---------- */
 
@@ -158,9 +206,11 @@ function el(html) {
   return t.content.firstElementChild;
 }
 
+const encPath = (p) => p.split('/').map(encodeURIComponent).join('/');
+
 async function listDir(dir) {
   try {
-    const r = await fetch(`${API}/${dir}?ref=${BRANCH}`, { headers: { Accept: 'application/vnd.github+json' } });
+    const r = await fetch(`${API}/${dir}?ref=${BRANCH}`, { headers: { Accept: 'application/vnd.github+json', ...auth() }, cache: 'no-store' });
     if (r.status === 404) return [];
     if (!r.ok) throw new Error(r.status);
     const items = await r.json();
@@ -173,12 +223,40 @@ async function listDir(dir) {
 
 function fetchText(path) {
   if (!cache.has(path)) {
-    cache.set(path, fetch(`${path}?t=${Date.now()}`, { cache: 'no-store' }).then((r) => {
+    const req = token
+      ? fetch(`${API}/${encPath(path)}?ref=${BRANCH}`, { headers: { Accept: 'application/vnd.github.raw+json', ...auth() }, cache: 'no-store' })
+      : fetch(`${encPath(path)}?t=${Date.now()}`, { cache: 'no-store' });
+    cache.set(path, req.then((r) => {
       if (!r.ok) throw new Error(r.status);
       return r.text();
     }));
   }
   return cache.get(path);
+}
+
+async function apiError(r) {
+  if (r.status === 401) return 'Token inválido ou expirado. Desconecte e conecte de novo.';
+  if (r.status === 403 || r.status === 404) return 'O token não tem permissão de escrita neste repositório.';
+  if (r.status === 409 || r.status === 422) return 'O arquivo mudou no GitHub enquanto você editava. Feche, recarregue a página e tente de novo.';
+  return `Erro ao salvar (${r.status}).`;
+}
+
+async function saveFile(path, text) {
+  if (text && !text.endsWith('\n')) text += '\n';
+  const url = `${API}/${encPath(path)}`;
+  const headers = { Accept: 'application/vnd.github+json', ...auth() };
+  let sha;
+  const cur = await fetch(`${url}?ref=${BRANCH}`, { headers, cache: 'no-store' });
+  if (cur.ok) sha = (await cur.json()).sha;
+  else if (cur.status !== 404) throw new Error(await apiError(cur));
+  let bin = '';
+  new TextEncoder().encode(text).forEach((b) => { bin += String.fromCharCode(b); });
+  const r = await fetch(url, {
+    method: 'PUT', headers,
+    body: JSON.stringify({ message: `Atualiza ${path}`, content: btoa(bin), sha, branch: BRANCH }),
+  });
+  if (!r.ok) throw new Error(await apiError(r));
+  cache.set(path, Promise.resolve(text));
 }
 
 function parseCSV(text) {
@@ -200,6 +278,11 @@ function parseCSV(text) {
   }
   if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
   return rows.filter((r) => r.some((v) => v.trim() !== ''));
+}
+
+function toCSV(rows) {
+  const cell = (v) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  return rows.map((r) => r.map(cell).join(',')).join('\n') + '\n';
 }
 
 function parseDate(s) {
@@ -234,6 +317,10 @@ function cutoff() {
 function label(name) {
   const s = name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function slugify(s) {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
 /* ---------- markdown (subset) ---------- */
@@ -288,6 +375,167 @@ function md(src) {
     }
   }
   return out.join('');
+}
+
+/* ---------- editing ---------- */
+
+function openDialog(title, body, onSave, focusEl, saveLabel = 'Salvar') {
+  dlg.innerHTML = '';
+  const form = el(`<form method="dialog">
+    <h2>${esc(title)}</h2>
+    <div class="dbody"></div>
+    <p class="err" hidden></p>
+    <div class="actions">
+      <button type="button" class="btn" data-a="cancel">Cancelar</button>
+      <button type="submit" class="btn primary">${saveLabel}</button>
+    </div>
+  </form>`);
+  form.querySelector('.dbody').append(body);
+  const err = form.querySelector('.err'), ok = form.querySelector('[type=submit]');
+  form.querySelector('[data-a=cancel]').onclick = () => dlg.close();
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    err.hidden = true; ok.disabled = true; ok.textContent = 'Salvando…';
+    try {
+      const after = await onSave();
+      dlg.close();
+      await render();
+      if (typeof after === 'function') after();
+    } catch (e) {
+      err.textContent = e.message || 'Erro ao salvar.';
+      err.hidden = false;
+    } finally {
+      ok.disabled = false; ok.textContent = saveLabel;
+    }
+  };
+  dlg.append(form);
+  dlg.showModal();
+  if (focusEl) focusEl.focus();
+}
+
+function tokenDialog(next) {
+  const body = el(`<div>
+    <p>Para salvar pelo site, o GitHub precisa de um token seu. Ele fica guardado só neste navegador e não vai para o repositório.</p>
+    <ol>
+      <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
+      <li>Em <b>Repository access</b>, escolha <b>Only select repositories</b> e marque <b>${esc(OWNER)}/${esc(REPO)}</b>.</li>
+      <li>Em <b>Permissions</b> &gt; <b>Repository permissions</b>, ponha <b>Contents</b> em <b>Read and write</b>.</li>
+      <li>Gere o token e cole aqui.</li>
+    </ol>
+    <label class="field">Token<input name="token" type="password" required autocomplete="off" placeholder="github_pat_…"></label>
+  </div>`);
+  const input = body.querySelector('input');
+  openDialog('Conectar ao GitHub', body, async () => {
+    const t = input.value.trim();
+    const r = await fetch(REPO_API, { headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${t}` }, cache: 'no-store' });
+    if (r.status === 401) throw new Error('Token inválido.');
+    if (!r.ok) throw new Error('Esse token não tem acesso a este repositório.');
+    setToken(t);
+    await init();
+    return next;
+  }, input, 'Conectar');
+}
+
+function withToken(fn) {
+  if (token) fn(); else tokenDialog(fn);
+}
+
+async function openTextEditor({ title, path, dir, filename, template }) {
+  const isNew = !path;
+  const text = isNew ? (template || '') : await fetchText(path).catch(() => '');
+  const body = el(`<div>
+    ${isNew ? `<label class="field">Nome do arquivo<input name="fname" required value="${esc(filename)}"></label>` : ''}
+    <textarea name="text" spellcheck="true" aria-label="Texto"></textarea>
+  </div>`);
+  const ta = body.querySelector('textarea');
+  ta.value = text;
+  openDialog(title, body, async () => {
+    if (!isNew) return saveFile(path, ta.value);
+    let f = body.querySelector('[name=fname]').value.trim().replace(/[\\/]/g, '-');
+    if (!f) throw new Error('Dê um nome ao arquivo.');
+    if (!/\.md$/i.test(f)) f += '.md';
+    const tab = state.tabs.find((t) => t.dir === dir);
+    if (tab.files.includes(f)) throw new Error('Já existe um arquivo com esse nome. Edite o que já existe.');
+    await saveFile(`${dir}/${f}`, ta.value);
+    tab.files.push(f);
+    tab.files.sort().reverse();
+  }, ta);
+}
+
+async function openTableEditor({ title, path, addRow, defaults, isNew }) {
+  let head = defaults || [], rows = [];
+  if (!isNew) {
+    const parsed = parseCSV(await fetchText(path).catch(() => ''));
+    if (parsed.length) { head = parsed.shift().map((h) => h.trim()); rows = parsed; }
+  }
+  const body = el(`<div>
+    ${isNew ? '<label class="field">Nome da aba<input name="fname" required placeholder="ex.: pressão"></label>' : ''}
+    <div class="gridwrap"><table class="edit"><thead><tr><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="rowbtns">
+      <button type="button" class="btn" data-a="row">+ linha</button>
+      <button type="button" class="btn" data-a="col">+ coluna</button>
+    </div>
+  </div>`);
+  const htr = body.querySelector('thead tr'), tb = body.querySelector('tbody');
+  const cell = (tag, value, placeholder) => {
+    const c = document.createElement(tag), i = document.createElement('input');
+    i.value = value || '';
+    if (placeholder) { i.placeholder = placeholder; i.setAttribute('aria-label', placeholder); }
+    c.append(i);
+    return c;
+  };
+  const addCol = (name) => {
+    htr.insertBefore(cell('th', name, 'nome da coluna'), htr.lastElementChild);
+    for (const tr of tb.rows) tr.insertBefore(cell('td'), tr.lastElementChild);
+  };
+  const addRowEl = (vals = [], top = false) => {
+    const tr = document.createElement('tr');
+    for (let i = 0; i < htr.children.length - 1; i++) tr.append(cell('td', vals[i]));
+    const td = document.createElement('td');
+    const x = el('<button type="button" class="x" title="Remover linha" aria-label="Remover linha">×</button>');
+    x.onclick = () => tr.remove();
+    td.append(x);
+    tr.append(td);
+    top ? tb.prepend(tr) : tb.append(tr);
+    return tr;
+  };
+  const dateIdx = () => [...htr.querySelectorAll('input')].findIndex((i) => /^data$/i.test(i.value.trim()));
+  const blankRow = (top) => {
+    const vals = [], di = dateIdx();
+    if (di >= 0) vals[di] = todayISO();
+    const tr = addRowEl(vals, top);
+    return tr.querySelectorAll('input')[di === 0 ? 1 : 0];
+  };
+  head.forEach((h) => addCol(h));
+  rows.forEach((r) => addRowEl(r));
+  let focusEl = null;
+  if (addRow || !rows.length) focusEl = blankRow(true);
+  if (isNew) focusEl = body.querySelector('[name=fname]');
+  body.querySelector('[data-a=row]').onclick = () => { const f = blankRow(false); if (f) f.focus(); };
+  body.querySelector('[data-a=col]').onclick = () => { addCol(''); htr.children[htr.children.length - 2].querySelector('input').focus(); };
+  body.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') ev.preventDefault(); });
+
+  openDialog(title, body, async () => {
+    const names = [...htr.querySelectorAll('input')].map((i) => i.value.trim());
+    const keep = names.map((n, i) => (n ? i : -1)).filter((i) => i >= 0);
+    if (!keep.length) throw new Error('Dê nome a pelo menos uma coluna.');
+    const out = [keep.map((i) => names[i])];
+    for (const tr of tb.rows) {
+      const vals = [...tr.querySelectorAll('input')].map((i) => i.value.trim());
+      const r = keep.map((i) => vals[i] ?? '');
+      if (r.some((v) => v !== '')) out.push(r);
+    }
+    if (!isNew) return saveFile(path, toCSV(out));
+    const slug = slugify(body.querySelector('[name=fname]').value);
+    if (!slug) throw new Error('Dê um nome para a aba.');
+    const file = `${slug}.csv`;
+    if (state.tabs.some((t) => t.id === file)) throw new Error('Já existe uma aba com esse nome.');
+    await saveFile(`tabelas/${file}`, toCSV(out));
+    const at = state.tabs.findIndex((t) => t.id === 'diario');
+    state.tabs.splice(at, 0, { id: file, label: label(file), kind: 'csv', path: `tabelas/${file}` });
+    state.tab = file;
+    history.replaceState(null, '', '#' + encodeURIComponent(file));
+  }, focusEl);
 }
 
 /* ---------- chart ---------- */
@@ -351,6 +599,7 @@ async function renderCsv(tab) {
     view.innerHTML = `<div class="card empty">Não foi possível abrir <code>${esc(tab.path)}</code>. Se o arquivo acabou de ser criado, recarregue a página em um minuto.</div>`;
     return;
   }
+  if (state.tab !== tab.id) return;
   const rows = parseCSV(text);
   const head = (rows.shift() || []).map((h) => h.trim());
   let recs = rows.map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? '').trim()])));
@@ -368,10 +617,12 @@ async function renderCsv(tab) {
 
   view.innerHTML = '';
   const count = recs.length === 1 ? '1 registro' : `${recs.length} registros`;
-  view.append(el(`<div class="bar">
+  const bar = el(`<div class="bar">
     <span class="muted">${count}${dateCol && recs.length !== total ? ` no período, ${total} no total` : ''}</span>
-    <a class="btn" href="${GH}/edit/${BRANCH}/${esc(tab.path)}" target="_blank" rel="noopener">Adicionar registro</a>
-  </div>`));
+    <button class="btn">Adicionar registro</button>
+  </div>`);
+  bar.querySelector('button').onclick = () => withToken(() => openTableEditor({ title: tab.label, path: tab.path, addRow: true }));
+  view.append(bar);
 
   if (dateCol && recs.length && numCols.length) {
     const grid = el('<div class="grid"></div>');
@@ -404,9 +655,14 @@ async function renderCsv(tab) {
 
   const isNum = new Set(numCols);
   const longCols = new Set(head.filter((h) => filled(h).some((v) => v.length > 40)));
+  const show = (r, h) => {
+    if (h === dateCol && parseDate(r[h]) != null) return fmtDate(parseDate(r[h]));
+    if (isNum.has(h) && r[h] !== '') return fmtNum(parseNum(r[h]));
+    return r[h];
+  };
   const body = recs.length
     ? recs.map((r) => '<tr>' + head.map((h) =>
-        `<td class="${isNum.has(h) ? 'num' : longCols.has(h) ? 'wrapcell' : ''}">${esc(h === dateCol && parseDate(r[h]) != null ? fmtDate(parseDate(r[h])) : isNum.has(h) && r[h] !== '' ? fmtNum(parseNum(r[h])) : r[h])}</td>`).join('') + '</tr>').join('')
+        `<td class="${isNum.has(h) ? 'num' : longCols.has(h) ? 'wrapcell' : ''}">${esc(show(r, h))}</td>`).join('') + '</tr>').join('')
     : `<tr><td class="empty" colspan="${head.length || 1}">Sem registros${total ? ' neste período' : ' ainda'}.</td></tr>`;
   view.append(el(`<div class="card tablewrap"><table>
     <thead><tr>${head.map((h) => `<th class="${isNum.has(h) ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead>
@@ -418,22 +674,26 @@ async function renderMd(tab) {
   const files = tab.files.filter((f) => { const t = parseDate(f); return t == null || t >= min; });
   const shown = state.shown[tab.id] || PAGE_SIZE;
   const isDiary = tab.dir === 'diario';
-  const fname = isDiary ? `${todayISO()}.md` : `${todayISO()}_semanal.md`;
-  let newUrl = `${GH}/new/${BRANCH}/${tab.dir}?filename=${encodeURIComponent(fname)}`;
-  try {
-    const tpl = await fetchText(isDiary ? 'templates/entrada.md' : 'templates/report.md');
-    newUrl += '&value=' + encodeURIComponent(tpl.replace(/^# AAAA-MM-DD[ \t]*$/m, `# ${todayISO()}`));
-  } catch (e) { /* sem modelo: abre o arquivo em branco */ }
 
   const texts = await Promise.all(files.slice(0, shown).map((f) => fetchText(`${tab.dir}/${f}`).catch(() => null)));
   if (state.tab !== tab.id) return;
 
   view.innerHTML = '';
   const n = files.length;
-  view.append(el(`<div class="bar">
+  const bar = el(`<div class="bar">
     <span class="muted">${n === 1 ? '1 arquivo' : `${n} arquivos`}${n !== tab.files.length ? ` no período, ${tab.files.length} no total` : ''}</span>
-    <a class="btn" href="${esc(newUrl)}" target="_blank" rel="noopener">${isDiary ? 'Nova entrada' : 'Novo report'}</a>
-  </div>`));
+    <button class="btn">${isDiary ? 'Nova entrada' : 'Novo report'}</button>
+  </div>`);
+  bar.querySelector('button').onclick = () => withToken(async () => {
+    const tpl = await fetchText(isDiary ? 'templates/entrada.md' : 'templates/report.md').catch(() => '');
+    openTextEditor({
+      title: isDiary ? 'Nova entrada' : 'Novo report',
+      dir: tab.dir,
+      filename: isDiary ? `${todayISO()}.md` : `${todayISO()}_semanal.md`,
+      template: tpl.replace(/^# AAAA-MM-DD[ \t]*$/m, `# ${todayISO()}`),
+    });
+  });
+  view.append(bar);
   if (!n) {
     view.append(el(`<div class="card empty">${tab.files.length ? 'Nada neste período.' : (isDiary ? 'Nenhuma entrada ainda.' : 'Nenhum report ainda.')}</div>`));
     return;
@@ -448,13 +708,15 @@ async function renderMd(tab) {
     const html = src == null
       ? '<p class="muted">Ainda não publicado. Recarregue em um minuto.</p>'
       : md(src.replace(/^\s*#\s+.*\n?/, ''));
-    view.append(el(`<article class="card entry">
-      <header><strong>${esc(title)}</strong><a href="${GH}/edit/${BRANCH}/${tab.dir}/${encodeURIComponent(f)}" target="_blank" rel="noopener">editar</a></header>
+    const card = el(`<article class="card entry">
+      <header><strong>${esc(title)}</strong><button class="link">editar</button></header>
       <div class="md">${html || '<p class="muted">Vazio.</p>'}</div>
-    </article>`));
+    </article>`);
+    card.querySelector('.link').onclick = () => withToken(() => openTextEditor({ title, path: `${tab.dir}/${f}` }));
+    view.append(card);
   });
   if (n > shown) {
-    const more = el('<button class="more">Mostrar mais</button>');
+    const more = el('<button class="btn more">Mostrar mais</button>');
     more.onclick = () => { state.shown[tab.id] = shown + PAGE_SIZE; render(); };
     view.append(more);
   }
@@ -471,22 +733,25 @@ async function renderPage(tab) {
   const body = rows.length
     ? rows.map((r) => '<tr>' + head.map((_, i) => `<td>${esc((r[i] ?? '').trim())}</td>`).join('') + '</tr>').join('')
     : `<tr><td class="empty" colspan="${head.length}">Nada na lista ainda.</td></tr>`;
-  const editLink = (path) => `<a href="${GH}/edit/${BRANCH}/${esc(path)}" target="_blank" rel="noopener">editar</a>`;
   const html = md(src);
   view.innerHTML = '';
-  view.append(el(`<div class="page">
+  const page = el(`<div class="page">
     <aside class="card side">
-      <header><strong>Substâncias</strong>${editLink(SUBSTANCES_FILE)}</header>
+      <header><strong>Substâncias</strong><button class="link" data-a="list">editar</button></header>
       <table>
         <thead><tr>${head.map((h) => `<th>${esc(label(h))}</th>`).join('')}</tr></thead>
         <tbody>${body}</tbody>
       </table>
     </aside>
     <article class="card entry">
-      <header><strong>Index</strong>${editLink(tab.path)}</header>
+      <header><strong>Index</strong><button class="link" data-a="text">editar</button></header>
       <div class="md">${html || '<p class="muted">Nada escrito ainda.</p>'}</div>
     </article>
-  </div>`));
+  </div>`);
+  page.querySelector('[data-a=list]').onclick = () => withToken(() =>
+    openTableEditor({ title: 'Substâncias', path: SUBSTANCES_FILE, defaults: ['substancia', 'dose'] }));
+  page.querySelector('[data-a=text]').onclick = () => withToken(() => openTextEditor({ title: 'Index', path: tab.path }));
+  view.append(page);
 }
 
 function render() {
@@ -497,6 +762,10 @@ function render() {
     b.onclick = () => { state.tab = t.id; history.replaceState(null, '', '#' + encodeURIComponent(t.id)); render(); };
     tabs.append(b);
   }
+  const plus = el('<button title="Nova aba" aria-label="Nova aba">+</button>');
+  plus.onclick = () => withToken(() => openTableEditor({ title: 'Nova aba', isNew: true, defaults: ['data', ''] }));
+  tabs.append(plus);
+
   const period = $('#period');
   period.innerHTML = '';
   for (const [name, days] of PERIODS) {
@@ -504,6 +773,10 @@ function render() {
     b.onclick = () => { state.days = days; render(); };
     period.append(b);
   }
+  const authBtn = $('#auth');
+  authBtn.textContent = token ? 'Desconectar' : 'Conectar para editar';
+  authBtn.onclick = () => { if (token) { setToken(null); init(); } else tokenDialog(); };
+
   tip.hidden = true;
   const tab = state.tabs.find((t) => t.id === state.tab);
   if (!tab) { view.innerHTML = '<div class="card empty">Nada encontrado.</div>'; return; }
@@ -513,6 +786,7 @@ function render() {
 }
 
 async function init() {
+  state.listFailed = false;
   const [tabelas, diario, reports] = await Promise.all(['tabelas', 'diario', 'reports'].map(listDir));
   const csvs = (tabelas ?? DEFAULT_TABLES).filter((f) => /\.csv$/i.test(f));
   const rank = (f) => { const i = DEFAULT_TABLES.indexOf(f); return i < 0 ? DEFAULT_TABLES.length : i; };
@@ -524,7 +798,7 @@ async function init() {
     { id: 'diario', label: 'Diário', kind: 'md', dir: 'diario', files: mds(diario) },
     { id: 'reports', label: 'Reports', kind: 'md', dir: 'reports', files: mds(reports) },
   ];
-  const wanted = decodeURIComponent(location.hash.slice(1));
+  const wanted = state.tab || decodeURIComponent(location.hash.slice(1));
   state.tab = state.tabs.some((t) => t.id === wanted) ? wanted : state.tabs[0].id;
   await render();
   if (state.listFailed) {
