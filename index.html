@@ -102,6 +102,20 @@
   .side th, .side td { padding: 7px 16px; white-space: normal; }
   .side td:first-child { font-weight: 600; }
   @media (max-width: 720px) { .page { grid-template-columns: 1fr; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chips.filter { margin-bottom: 14px; }
+  .chips.pick { margin-bottom: 10px; }
+  .entry .chips { margin: 2px 0 8px; }
+  .chip {
+    display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.5;
+    padding: 1px 10px; border-radius: 999px; border: 1.5px solid var(--border);
+    background: transparent; color: var(--text-primary);
+  }
+  button.chip { cursor: pointer; }
+  .chips .link { margin-left: 4px; }
+  .labelrow { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .labelrow input[type=text] { flex: 1; min-width: 0; }
+  .labelrow input[type=color] { width: 40px; height: 34px; padding: 2px; cursor: pointer; }
   .md h3, .md h4, .md h5, .md h6 { margin: 14px 0 4px; font-size: 14px; }
   .md h3 { font-size: 15px; }
   .md > :first-child { margin-top: 0; }
@@ -168,6 +182,8 @@ const BRANCH = 'main';
 const DEFAULT_TABLES = ['efeitos.csv'];
 const INDEX_FILE = 'index.md';
 const SUBSTANCES_FILE = 'substancias.csv';
+const LABELS_FILE = 'labels.csv';
+const LABEL_COLORS = ['#257de0', '#2e9d5b', '#d9822b', '#c64a8a', '#7a5cd6', '#c0392b', '#128a8a', '#8a7a12'];
 const PERIODS = [['7 dias', 7], ['30 dias', 30], ['90 dias', 90], ['Tudo', null]];
 const PAGE_SIZE = 10;
 const TOKEN_KEY = 'gh_token';
@@ -178,7 +194,7 @@ const REPO = onPages ? (location.pathname.split('/')[1] || FALLBACK.repo) : FALL
 const REPO_API = `https://api.github.com/repos/${OWNER}/${REPO}`;
 const API = `${REPO_API}/contents`;
 
-const state = { days: 30, tab: null, tabs: [], listFailed: false, shown: {} };
+const state = { days: 30, tab: null, tabs: [], listFailed: false, shown: {}, labelFilter: null };
 const cache = new Map();
 const $ = (sel) => document.querySelector(sel);
 const view = $('#view');
@@ -324,6 +340,79 @@ function slugify(s) {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+/* ---------- labels ---------- */
+
+const validColor = (c) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : '#8a8a8a');
+
+function ink(color) {
+  const n = parseInt(validColor(color).slice(1), 16);
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.6 ? '#111111' : '#ffffff';
+}
+
+async function loadLabels() {
+  const rows = parseCSV(await fetchText(LABELS_FILE).catch(() => ''));
+  rows.shift();
+  return rows.map((r) => ({ name: (r[0] || '').trim(), color: validColor((r[1] || '').trim()) })).filter((l) => l.name);
+}
+
+const sameLabel = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+function chipStyle(name, defs, on = true) {
+  const d = defs.find((l) => sameLabel(l.name, name));
+  const c = d ? d.color : '#8a8a8a';
+  return on ? `background:${c};border-color:${c};color:${ink(c)}` : `border-color:${c}`;
+}
+
+function splitLabels(src) {
+  const m = src.match(/^\s*labels:[ \t]*(.*)(\r?\n|$)/i);
+  if (!m) return { labels: [], text: src };
+  return {
+    labels: m[1].split(',').map((x) => x.trim()).filter(Boolean),
+    text: src.slice(m[0].length).replace(/^(\s*\n)+/, ''),
+  };
+}
+
+function joinLabels(labels, text) {
+  return (labels.length ? `labels: ${labels.join(', ')}\n\n` : '') + text;
+}
+
+function openLabelEditor() {
+  loadLabels().then((defs) => {
+    const body = el(`<div>
+      <div class="labelrows"></div>
+      <div class="rowbtns"><button type="button" class="btn" data-a="add">+ label</button></div>
+    </div>`);
+    const box = body.querySelector('.labelrows');
+    const addRow = (name = '', color) => {
+      const row = el(`<div class="labelrow">
+        <input type="color" aria-label="Cor" value="${validColor(color || LABEL_COLORS[box.children.length % LABEL_COLORS.length])}">
+        <input type="text" aria-label="Nome da label" placeholder="nome da label">
+        <button type="button" class="x" title="Remover label" aria-label="Remover label">×</button>
+      </div>`);
+      row.querySelector('[type=text]').value = name;
+      row.querySelector('.x').onclick = () => row.remove();
+      box.append(row);
+      return row.querySelector('[type=text]');
+    };
+    defs.forEach((l) => addRow(l.name, l.color));
+    const first = defs.length ? null : addRow();
+    body.querySelector('[data-a=add]').onclick = () => addRow().focus();
+    body.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') ev.preventDefault(); });
+    openDialog('Labels', body, async () => {
+      const out = [['nome', 'cor']];
+      for (const row of box.children) {
+        const name = row.querySelector('[type=text]').value.replace(/,/g, ' ').trim();
+        if (!name) continue;
+        if (out.some((r, i) => i && sameLabel(r[0], name))) throw new Error(`A label "${name}" está repetida.`);
+        out.push([name, row.querySelector('[type=color]').value]);
+      }
+      await saveFile(LABELS_FILE, toCSV(out));
+      if (state.labelFilter && !out.some((r, i) => i && sameLabel(r[0], state.labelFilter))) state.labelFilter = null;
+    }, first);
+  });
+}
+
 /* ---------- markdown (subset) ---------- */
 
 function inline(s) {
@@ -434,23 +523,39 @@ function withToken(fn) {
   if (token) fn(); else tokenDialog(fn);
 }
 
-async function openTextEditor({ title, path, dir, filename, template }) {
+async function openTextEditor({ title, path, dir, filename, template, labelDefs, preselect }) {
   const isNew = !path;
-  const text = isNew ? (template || '') : await fetchText(path).catch(() => '');
+  const raw = isNew ? (template || '') : await fetchText(path).catch(() => '');
+  const useLabels = Array.isArray(labelDefs);
+  const parts = useLabels ? splitLabels(raw) : { labels: [], text: raw };
+  const picked = new Set((isNew ? (preselect || []) : parts.labels).map((x) => x.trim()));
+  const names = useLabels ? [...labelDefs.map((l) => l.name)] : [];
+  for (const x of picked) if (!names.some((n) => sameLabel(n, x))) names.push(x);
   const body = el(`<div>
     ${isNew ? `<label class="field">Nome do arquivo<input name="fname" required value="${esc(filename)}"></label>` : ''}
+    ${names.length ? '<div class="chips pick" role="group" aria-label="Labels"></div>' : ''}
     <textarea name="text" spellcheck="true" aria-label="Texto"></textarea>
   </div>`);
+  const pick = body.querySelector('.pick');
+  const has = (n) => [...picked].some((x) => sameLabel(x, n));
+  names.forEach((n) => {
+    const b = el(`<button type="button" class="chip">${esc(n)}</button>`);
+    const paint = () => { b.setAttribute('aria-pressed', has(n)); b.style.cssText = chipStyle(n, labelDefs, has(n)); };
+    b.onclick = () => { if (has(n)) { for (const x of [...picked]) if (sameLabel(x, n)) picked.delete(x); } else picked.add(n); paint(); };
+    paint();
+    pick.append(b);
+  });
   const ta = body.querySelector('textarea');
-  ta.value = text;
+  ta.value = parts.text;
+  const content = () => (useLabels ? joinLabels(names.filter(has), ta.value) : ta.value);
   openDialog(title, body, async () => {
-    if (!isNew) return saveFile(path, ta.value);
+    if (!isNew) return saveFile(path, content());
     let f = body.querySelector('[name=fname]').value.trim().replace(/[\\/]/g, '-');
     if (!f) throw new Error('Dê um nome ao arquivo.');
     if (!/\.md$/i.test(f)) f += '.md';
     const tab = state.tabs.find((t) => t.dir === dir);
     if (tab.files.includes(f)) throw new Error('Já existe um arquivo com esse nome. Edite o que já existe.');
-    await saveFile(`${dir}/${f}`, ta.value);
+    await saveFile(`${dir}/${f}`, content());
     tab.files.push(f);
     tab.files.sort().reverse();
   }, ta);
@@ -668,14 +773,26 @@ async function renderMd(tab) {
   const files = tab.files.filter((f) => { const t = parseDate(f); return t == null || t >= min; });
   const shown = state.shown[tab.id] || PAGE_SIZE;
   const isDiary = tab.dir === 'diario';
+  const filter = isDiary ? state.labelFilter : null;
 
-  const texts = await Promise.all(files.slice(0, shown).map((f) => fetchText(`${tab.dir}/${f}`).catch(() => null)));
+  const pool = filter ? files : files.slice(0, shown);
+  const [labelDefs, texts] = await Promise.all([
+    isDiary ? loadLabels() : [],
+    Promise.all(pool.map((f) => fetchText(`${tab.dir}/${f}`).catch(() => null))),
+  ]);
   if (state.tab !== tab.id) return;
+  let items = pool.map((f, i) => {
+    const src = texts[i];
+    const parts = src != null && isDiary ? splitLabels(src) : { labels: [], text: src };
+    return { f, src, labels: parts.labels, text: parts.text };
+  });
+  if (filter) items = items.filter((it) => it.labels.some((x) => sameLabel(x, filter)));
+  const n = filter ? items.length : files.length;
 
   view.innerHTML = '';
-  const n = files.length;
+  const what = isDiary ? (n === 1 ? '1 entrada' : `${n} entradas`) : (n === 1 ? '1 report' : `${n} reports`);
   const bar = el(`<div class="bar">
-    <span class="muted">${n === 1 ? '1 arquivo' : `${n} arquivos`}${n !== tab.files.length ? ` no período, ${tab.files.length} no total` : ''}</span>
+    <span class="muted">${what}${filter ? ` com a label "${esc(filter)}"` : n !== tab.files.length ? ` no período, ${tab.files.length} no total` : ''}</span>
     <button class="btn">${isDiary ? 'Nova entrada' : 'Novo report'}</button>
   </div>`);
   bar.querySelector('button').onclick = () => withToken(async () => {
@@ -685,28 +802,48 @@ async function renderMd(tab) {
       dir: tab.dir,
       filename: isDiary ? `${todayISO()}.md` : `${todayISO()}_semanal.md`,
       template: tpl.replace(/^# AAAA-MM-DD[ \t]*$/m, `# ${todayISO()}`),
+      labelDefs: isDiary ? labelDefs : undefined,
+      preselect: filter ? [filter] : [],
     });
   });
   view.append(bar);
+
+  if (isDiary) {
+    const row = el('<div class="chips filter" role="group" aria-label="Filtrar por label"></div>');
+    for (const l of labelDefs) {
+      const on = !!filter && sameLabel(filter, l.name);
+      const b = el(`<button class="chip" aria-pressed="${on}" style="${chipStyle(l.name, labelDefs, on || !filter)}">${esc(l.name)}</button>`);
+      b.onclick = () => { state.labelFilter = on ? null : l.name; state.shown[tab.id] = PAGE_SIZE; render(); };
+      row.append(b);
+    }
+    const manage = el(`<button class="link">${labelDefs.length ? 'editar labels' : 'criar labels'}</button>`);
+    manage.onclick = () => withToken(openLabelEditor);
+    row.append(manage);
+    view.append(row);
+  }
+
   if (!n) {
-    view.append(el(`<div class="card empty">${tab.files.length ? 'Nada neste período.' : (isDiary ? 'Nenhuma entrada ainda.' : 'Nenhum report ainda.')}</div>`));
+    view.append(el(`<div class="card empty">${filter ? 'Nenhuma entrada com essa label neste período.' : tab.files.length ? 'Nada neste período.' : (isDiary ? 'Nenhuma entrada ainda.' : 'Nenhum report ainda.')}</div>`));
     return;
   }
-  files.slice(0, shown).forEach((f, i) => {
+  items.slice(0, shown).forEach((it) => {
+    const f = it.f;
     const t = parseDate(f);
     const base = f.replace(/\.md$/i, '');
     const title = t != null && /^\d{4}-\d{2}-\d{2}/.test(f)
       ? fmtDate(t) + (base.length > 10 ? ' · ' + label(base.slice(10).replace(/^[-_]+/, '')) : '')
       : label(base);
-    const src = texts[i];
-    const html = src == null
+    const html = it.src == null
       ? '<p class="muted">Ainda não publicado. Recarregue em um minuto.</p>'
-      : md(src.replace(/^\s*#\s+.*\n?/, ''));
+      : md(it.text.replace(/^\s*#\s+.*\n?/, ''));
+    const chips = it.labels.map((x) => `<span class="chip" style="${chipStyle(x, labelDefs)}">${esc(x)}</span>`).join('');
     const card = el(`<article class="card entry">
       <header><strong>${esc(title)}</strong><button class="link">editar</button></header>
+      ${chips ? `<div class="chips">${chips}</div>` : ''}
       <div class="md">${html || '<p class="muted">Vazio.</p>'}</div>
     </article>`);
-    card.querySelector('.link').onclick = () => withToken(() => openTextEditor({ title, path: `${tab.dir}/${f}` }));
+    card.querySelector('.link').onclick = () => withToken(() =>
+      openTextEditor({ title, path: `${tab.dir}/${f}`, labelDefs: isDiary ? labelDefs : undefined }));
     view.append(card);
   });
   if (n > shown) {
