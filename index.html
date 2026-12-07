@@ -682,7 +682,7 @@ async function openTableEditor({ title, path, addRow, defaults, isNew }) {
     const file = `${slug}.csv`;
     if (state.tabs.some((t) => t.id === file)) throw new Error('Já existe uma aba com esse nome.');
     await saveFile(`tabelas/${file}`, toCSV(out));
-    const at = state.tabs.findIndex((t) => t.id === 'diario');
+    const at = state.tabs.findIndex((t) => t.id === 'genetica');
     state.tabs.splice(at, 0, { id: file, label: label(file), kind: 'csv', path: `tabelas/${file}` });
     state.tab = file;
     history.replaceState(null, '', '#' + encodeURIComponent(file));
@@ -1013,11 +1013,11 @@ async function init() {
   const mds = (list) => sortFiles((list || []).filter((f) => /\.md$/i.test(f) && !/^readme\.md$/i.test(f)));
   state.tabs = [
     { id: 'index', label: 'Index', kind: 'page', path: INDEX_FILE },
+    { id: 'diario', label: 'Diário', kind: 'md', dir: 'diario', files: mds(diario), labels: 'labels.csv', template: 'templates/entrada.md',
+      one: 'entrada', many: 'entradas', add: 'Nova entrada', none: 'Nenhuma entrada ainda.' },
     { id: 'insights', label: 'Insights', kind: 'md', dir: 'insights', files: mds(insights), labels: 'insights/labels.csv',
       one: 'insight', many: 'insights', add: 'Novo insight', none: 'Nenhum insight ainda.' },
     ...csvs.map((f) => ({ id: f, label: label(f), kind: 'csv', path: `tabelas/${f}` })),
-    { id: 'diario', label: 'Diário', kind: 'md', dir: 'diario', files: mds(diario), labels: 'labels.csv', template: 'templates/entrada.md',
-      one: 'entrada', many: 'entradas', add: 'Nova entrada', none: 'Nenhuma entrada ainda.' },
     { id: 'genetica', label: 'Análise Genética', kind: 'md', dir: 'genetica', files: mds(genetica), labels: 'genetica/labels.csv',
       one: 'análise', many: 'análises', add: 'Nova análise', none: 'Nenhuma análise ainda.' },
   ];
