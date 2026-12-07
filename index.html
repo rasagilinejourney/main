@@ -73,6 +73,7 @@
   }
   .btn:hover { border-color: var(--text-secondary); }
   .btn.primary { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+  .btn.icon { font-size: 15px; line-height: 1.2; padding: 5px 10px; }
   .btn:disabled { opacity: 0.6; cursor: default; }
   .link { border: 0; background: none; padding: 0; cursor: pointer; font-size: 12px; color: var(--text-secondary); text-decoration: underline; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 20px; }
@@ -152,7 +153,7 @@
     <h1>Diário de rasagilina</h1>
     <div class="tools">
       <div class="period" id="period" role="group" aria-label="Período"></div>
-      <button class="btn" id="auth"></button>
+      <button class="btn icon" id="auth"></button>
     </div>
   </div>
 </header>
@@ -382,7 +383,7 @@ function md(src) {
 function openDialog(title, body, onSave, focusEl, saveLabel = 'Salvar') {
   dlg.innerHTML = '';
   const form = el(`<form method="dialog">
-    <h2>${esc(title)}</h2>
+    ${title ? `<h2>${esc(title)}</h2>` : ''}
     <div class="dbody"></div>
     <p class="err" hidden></p>
     <div class="actions">
@@ -415,17 +416,10 @@ function openDialog(title, body, onSave, focusEl, saveLabel = 'Salvar') {
 
 function tokenDialog(next) {
   const body = el(`<div>
-    <p>Para salvar pelo site, o GitHub precisa de um token seu. Ele fica guardado só neste navegador e não vai para o repositório.</p>
-    <ol>
-      <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
-      <li>Em <b>Repository access</b>, escolha <b>Only select repositories</b> e marque <b>${esc(OWNER)}/${esc(REPO)}</b>.</li>
-      <li>Em <b>Permissions</b> &gt; <b>Repository permissions</b>, ponha <b>Contents</b> em <b>Read and write</b>.</li>
-      <li>Gere o token e cole aqui.</li>
-    </ol>
-    <label class="field">Token<input name="token" type="password" required autocomplete="off" placeholder="github_pat_…"></label>
+    <input name="token" type="password" required autocomplete="off" placeholder="token" aria-label="Token" style="display:block;width:100%">
   </div>`);
   const input = body.querySelector('input');
-  openDialog('Conectar ao GitHub', body, async () => {
+  openDialog('', body, async () => {
     const t = input.value.trim();
     const r = await fetch(REPO_API, { headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${t}` }, cache: 'no-store' });
     if (r.status === 401) throw new Error('Token inválido.');
@@ -433,7 +427,7 @@ function tokenDialog(next) {
     setToken(t);
     await init();
     return next;
-  }, input, 'Conectar');
+  }, input, 'OK');
 }
 
 function withToken(fn) {
@@ -774,7 +768,10 @@ function render() {
     period.append(b);
   }
   const authBtn = $('#auth');
-  authBtn.textContent = token ? 'Desconectar' : 'Conectar para editar';
+  authBtn.textContent = '\u270E';
+  authBtn.classList.toggle('primary', !!token);
+  authBtn.setAttribute('aria-label', token ? 'Desconectar' : 'Editar');
+  authBtn.removeAttribute('title');
   authBtn.onclick = () => { if (token) { setToken(null); init(); } else tokenDialog(); };
 
   tip.hidden = true;
