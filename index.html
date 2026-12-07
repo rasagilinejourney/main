@@ -188,10 +188,9 @@
 <script>
 const FALLBACK = { owner: 'rasagilinejourney', repo: 'main' };
 const BRANCH = 'main';
-const DEFAULT_TABLES = ['efeitos.csv'];
+const DEFAULT_TABLES = [];
 const INDEX_FILE = 'index.md';
 const SUBSTANCES_FILE = 'substancias.csv';
-const LABELS_FILE = 'labels.csv';
 const LABEL_COLORS = ['#257de0', '#2e9d5b', '#d9822b', '#c64a8a', '#7a5cd6', '#c0392b', '#128a8a', '#8a7a12'];
 const PERIODS = [['7 dias', 7], ['30 dias', 30], ['90 dias', 90], ['Tudo', null]];
 const PAGE_SIZE = 10;
@@ -203,7 +202,7 @@ const REPO = onPages ? (location.pathname.split('/')[1] || FALLBACK.repo) : FALL
 const REPO_API = `https://api.github.com/repos/${OWNER}/${REPO}`;
 const API = `${REPO_API}/contents`;
 
-const state = { days: 30, tab: null, tabs: [], listFailed: false, shown: {}, labelFilter: null };
+const state = { days: 30, tab: null, tabs: [], listFailed: false, shown: {}, labelFilter: {} };
 const cache = new Map();
 let saveQueue = Promise.resolve();
 const $ = (sel) => document.querySelector(sel);
@@ -360,8 +359,8 @@ function ink(color) {
   return lum > 0.6 ? '#111111' : '#ffffff';
 }
 
-async function loadLabels() {
-  const rows = parseCSV(await fetchText(LABELS_FILE).catch(() => ''));
+async function loadLabels(path) {
+  const rows = parseCSV(await fetchText(path).catch(() => ''));
   rows.shift();
   return rows.map((r) => ({ name: (r[0] || '').trim(), color: validColor((r[1] || '').trim()) })).filter((l) => l.name);
 }
@@ -391,12 +390,21 @@ function splitTitle(text) {
 
 const fileDate = (f) => (f.match(/^\d{4}-\d{2}-\d{2}/) || [''])[0];
 
+function sortFiles(files) {
+  const key = (f) => { const d = fileDate(f); return [d || f, d ? f.length : 0, f]; };
+  return files.sort((a, b) => {
+    const x = key(a), y = key(b);
+    for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? 1 : -1;
+    return 0;
+  });
+}
+
 function joinLabels(labels, text) {
   return (labels.length ? `labels: ${labels.join(', ')}\n\n` : '') + text;
 }
 
-function openLabelEditor() {
-  loadLabels().then((defs) => {
+function openLabelEditor(tab) {
+  loadLabels(tab.labels).then((defs) => {
     const body = el(`<div>
       <div class="labelrows"></div>
       <div class="rowbtns"><button type="button" class="btn" data-a="add">+ label</button></div>
@@ -425,8 +433,9 @@ function openLabelEditor() {
         if (out.some((r, i) => i && sameLabel(r[0], name))) throw new Error(`A label "${name}" está repetida.`);
         out.push([name, row.querySelector('[type=color]').value]);
       }
-      await saveFile(LABELS_FILE, toCSV(out));
-      if (state.labelFilter && !out.some((r, i) => i && sameLabel(r[0], state.labelFilter))) state.labelFilter = null;
+      await saveFile(tab.labels, toCSV(out));
+      const cur = state.labelFilter[tab.id];
+      if (cur && !out.some((r, i) => i && sameLabel(r[0], cur))) state.labelFilter[tab.id] = null;
     }, first);
   });
 }
@@ -592,7 +601,7 @@ async function openTextEditor({ title, path, dir, filename, template, labelDefs,
     if (tab.files.includes(f)) throw new Error('Já existe um arquivo com esse nome. Edite o que já existe.');
     await saveFile(`${dir}/${f}`, content());
     tab.files.push(f);
-    tab.files.sort().reverse();
+    sortFiles(tab.files);
   }, ta);
 }
 
@@ -811,59 +820,58 @@ async function renderMd(tab) {
   const all = [...tab.files.filter((f) => !saved.includes(f)), ...saved.filter((f) => tab.files.includes(f))];
   const files = all.filter((f) => { const t = parseDate(f); return t == null || t >= min; });
   const shown = state.shown[tab.id] || PAGE_SIZE;
-  const isDiary = tab.dir === 'diario';
-  const filter = isDiary ? state.labelFilter : null;
+  const filter = state.labelFilter[tab.id] || null;
 
   const pool = filter ? files : files.slice(0, shown);
   const [labelDefs, texts] = await Promise.all([
-    isDiary ? loadLabels() : [],
+    loadLabels(tab.labels),
     Promise.all(pool.map((f) => fetchText(`${tab.dir}/${f}`).catch(() => null))),
   ]);
   if (state.tab !== tab.id) return;
   let items = pool.map((f, i) => {
     const src = texts[i];
-    const parts = src != null && isDiary ? splitLabels(src) : { labels: [], text: src };
+    const parts = src != null ? splitLabels(src) : { labels: [], text: src };
     return { f, src, labels: parts.labels, text: parts.text };
   });
   if (filter) items = items.filter((it) => it.labels.some((x) => sameLabel(x, filter)));
   const n = filter ? items.length : files.length;
 
   view.innerHTML = '';
-  const what = isDiary ? (n === 1 ? '1 entrada' : `${n} entradas`) : (n === 1 ? '1 report' : `${n} reports`);
+  const what = n === 1 ? `1 ${tab.one}` : `${n} ${tab.many}`;
   const bar = el(`<div class="bar">
     <span class="muted">${what}${filter ? ` com a label "${esc(filter)}"` : n !== tab.files.length ? ` no período, ${tab.files.length} no total` : ''}</span>
-    <button class="btn">${isDiary ? 'Nova entrada' : 'Novo report'}</button>
+    <button class="btn">${tab.add}</button>
   </div>`);
   bar.querySelector('button').onclick = () => withToken(async () => {
-    const tpl = await fetchText(isDiary ? 'templates/entrada.md' : 'templates/report.md').catch(() => '');
+    const tpl = tab.template ? await fetchText(tab.template).catch(() => '') : '';
+    let fname = `${todayISO()}.md`;
+    for (let k = 2; tab.files.includes(fname); k++) fname = `${todayISO()}-${k}.md`;
     openTextEditor({
-      title: isDiary ? 'Nova entrada' : 'Novo report',
+      title: tab.add,
       dir: tab.dir,
-      filename: isDiary ? `${todayISO()}.md` : `${todayISO()}_semanal.md`,
+      filename: fname,
       template: tpl.replace(/^# AAAA-MM-DD[ \t]*$/m, `# ${todayISO()}`),
-      labelDefs: isDiary ? labelDefs : undefined,
+      labelDefs,
       preselect: filter ? [filter] : [],
       withTitle: true,
     });
   });
   view.append(bar);
 
-  if (isDiary) {
-    const row = el('<div class="chips filter" role="group" aria-label="Filtrar por label"></div>');
-    for (const l of labelDefs) {
-      const on = !!filter && sameLabel(filter, l.name);
-      const b = el(`<button class="chip" aria-pressed="${on}" style="${chipStyle(l.name, labelDefs, on || !filter)}">${esc(l.name)}</button>`);
-      b.onclick = () => { state.labelFilter = on ? null : l.name; state.shown[tab.id] = PAGE_SIZE; render(); };
-      row.append(b);
-    }
-    const manage = el(`<button class="link">${labelDefs.length ? 'editar labels' : 'criar labels'}</button>`);
-    manage.onclick = () => withToken(openLabelEditor);
-    row.append(manage);
-    view.append(row);
+  const row = el('<div class="chips filter" role="group" aria-label="Filtrar por label"></div>');
+  for (const l of labelDefs) {
+    const on = !!filter && sameLabel(filter, l.name);
+    const b = el(`<button class="chip" aria-pressed="${on}" style="${chipStyle(l.name, labelDefs, on || !filter)}">${esc(l.name)}</button>`);
+    b.onclick = () => { state.labelFilter[tab.id] = on ? null : l.name; state.shown[tab.id] = PAGE_SIZE; render(); };
+    row.append(b);
   }
+  const manage = el(`<button class="link">${labelDefs.length ? 'editar labels' : 'criar labels'}</button>`);
+  manage.onclick = () => withToken(() => openLabelEditor(tab));
+  row.append(manage);
+  view.append(row);
 
   if (!n) {
-    view.append(el(`<div class="card empty">${filter ? 'Nenhuma entrada com essa label neste período.' : tab.files.length ? 'Nada neste período.' : (isDiary ? 'Nenhuma entrada ainda.' : 'Nenhum report ainda.')}</div>`));
+    view.append(el(`<div class="card empty">${filter ? 'Nada com essa label neste período.' : tab.files.length ? 'Nada neste período.' : tab.none}</div>`));
     return;
   }
   const seq = filter ? items.map((it) => it.f) : files;
@@ -906,7 +914,7 @@ async function renderMd(tab) {
     </article>`);
     card.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => withToken(() => move(f, +b.dataset.d)); });
     card.querySelector('.link').onclick = () => withToken(() =>
-      openTextEditor({ title, path: `${tab.dir}/${f}`, labelDefs: isDiary ? labelDefs : undefined, withTitle: true, dateISO: fileDate(f) }));
+      openTextEditor({ title, path: `${tab.dir}/${f}`, labelDefs, withTitle: true, dateISO: fileDate(f) }));
     view.append(card);
   });
   if (n > shown) {
@@ -984,16 +992,18 @@ function render() {
 
 async function init() {
   state.listFailed = false;
-  const [tabelas, diario, reports] = await Promise.all(['tabelas', 'diario', 'reports'].map(listDir));
+  const [tabelas, diario, insights] = await Promise.all(['tabelas', 'diario', 'insights'].map(listDir));
   const csvs = (tabelas ?? DEFAULT_TABLES).filter((f) => /\.csv$/i.test(f));
   const rank = (f) => { const i = DEFAULT_TABLES.indexOf(f); return i < 0 ? DEFAULT_TABLES.length : i; };
   csvs.sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
-  const mds = (list) => (list || []).filter((f) => /\.md$/i.test(f) && !/^readme\.md$/i.test(f)).sort().reverse();
+  const mds = (list) => sortFiles((list || []).filter((f) => /\.md$/i.test(f) && !/^readme\.md$/i.test(f)));
   state.tabs = [
     { id: 'index', label: 'Index', kind: 'page', path: INDEX_FILE },
+    { id: 'insights', label: 'Insights', kind: 'md', dir: 'insights', files: mds(insights), labels: 'insights/labels.csv',
+      one: 'insight', many: 'insights', add: 'Novo insight', none: 'Nenhum insight ainda.' },
     ...csvs.map((f) => ({ id: f, label: label(f), kind: 'csv', path: `tabelas/${f}` })),
-    { id: 'diario', label: 'Diário', kind: 'md', dir: 'diario', files: mds(diario) },
-    { id: 'reports', label: 'Reports', kind: 'md', dir: 'reports', files: mds(reports) },
+    { id: 'diario', label: 'Diário', kind: 'md', dir: 'diario', files: mds(diario), labels: 'labels.csv', template: 'templates/entrada.md',
+      one: 'entrada', many: 'entradas', add: 'Nova entrada', none: 'Nenhuma entrada ainda.' },
   ];
   const wanted = state.tab || decodeURIComponent(location.hash.slice(1));
   state.tab = state.tabs.some((t) => t.id === wanted) ? wanted : state.tabs[0].id;
