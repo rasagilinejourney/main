@@ -731,7 +731,7 @@ async function renderPage(tab) {
   view.innerHTML = '';
   const page = el(`<div class="page">
     <aside class="card side">
-      <header><strong>Substâncias</strong><button class="link" data-a="list">editar</button></header>
+      <header><strong>Stack Atual</strong><button class="link" data-a="list">editar</button></header>
       <table>
         <thead><tr>${head.map((h) => `<th>${esc(label(h))}</th>`).join('')}</tr></thead>
         <tbody>${body}</tbody>
@@ -743,7 +743,7 @@ async function renderPage(tab) {
     </article>
   </div>`);
   page.querySelector('[data-a=list]').onclick = () => withToken(() =>
-    openTableEditor({ title: 'Substâncias', path: SUBSTANCES_FILE, defaults: ['substancia', 'dose'] }));
+    openTableEditor({ title: 'Stack Atual', path: SUBSTANCES_FILE, defaults: ['substancia', 'dose'] }));
   page.querySelector('[data-a=text]').onclick = () => withToken(() => openTextEditor({ title: 'Index', path: tab.path }));
   view.append(page);
 }
