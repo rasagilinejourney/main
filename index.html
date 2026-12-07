@@ -1006,7 +1006,7 @@ function render() {
 
 async function init() {
   state.listFailed = false;
-  const [tabelas, diario, insights] = await Promise.all(['tabelas', 'diario', 'insights'].map(listDir));
+  const [tabelas, diario, insights, genetica] = await Promise.all(['tabelas', 'diario', 'insights', 'genetica'].map(listDir));
   const csvs = (tabelas ?? DEFAULT_TABLES).filter((f) => /\.csv$/i.test(f));
   const rank = (f) => { const i = DEFAULT_TABLES.indexOf(f); return i < 0 ? DEFAULT_TABLES.length : i; };
   csvs.sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
@@ -1018,6 +1018,8 @@ async function init() {
     ...csvs.map((f) => ({ id: f, label: label(f), kind: 'csv', path: `tabelas/${f}` })),
     { id: 'diario', label: 'Diário', kind: 'md', dir: 'diario', files: mds(diario), labels: 'labels.csv', template: 'templates/entrada.md',
       one: 'entrada', many: 'entradas', add: 'Nova entrada', none: 'Nenhuma entrada ainda.' },
+    { id: 'genetica', label: 'Análise Genética', kind: 'md', dir: 'genetica', files: mds(genetica), labels: 'genetica/labels.csv',
+      one: 'análise', many: 'análises', add: 'Nova análise', none: 'Nenhuma análise ainda.' },
   ];
   const wanted = state.tab || decodeURIComponent(location.hash.slice(1));
   state.tab = state.tabs.some((t) => t.id === wanted) ? wanted : state.tabs[0].id;
