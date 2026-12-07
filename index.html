@@ -833,7 +833,7 @@ async function renderMd(tab) {
 
   const pool = filter ? files : files.slice(0, shown);
   const [labelDefs, texts] = await Promise.all([
-    loadLabels(tab.labels),
+    tab.labels ? loadLabels(tab.labels) : [],
     Promise.all(pool.map((f) => fetchText(`${tab.dir}/${f}`).catch(() => null))),
   ]);
   if (state.tab !== tab.id) return;
@@ -860,7 +860,7 @@ async function renderMd(tab) {
       dir: tab.dir,
       filename: fname,
       template: tpl.replace(/^# AAAA-MM-DD[ \t]*$/m, `# ${todayISO()}`),
-      labelDefs,
+      labelDefs: tab.labels ? labelDefs : undefined,
       preselect: filter ? [filter] : [],
       withTitle: true,
     });
@@ -877,7 +877,7 @@ async function renderMd(tab) {
   const manage = el(`<button class="link">${labelDefs.length ? 'editar labels' : 'criar labels'}</button>`);
   manage.onclick = () => withToken(() => openLabelEditor(tab));
   row.append(manage);
-  view.append(row);
+  if (tab.labels) view.append(row);
 
   if (!n) {
     view.append(el(`<div class="card empty">${filter ? 'Nada com essa label neste período.' : tab.files.length ? 'Nada neste período.' : tab.none}</div>`));
@@ -923,7 +923,7 @@ async function renderMd(tab) {
     </article>`);
     card.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => withToken(() => move(f, +b.dataset.d)); });
     card.querySelector('.link').onclick = () => withToken(() =>
-      openTextEditor({ title, path: `${tab.dir}/${f}`, labelDefs, withTitle: true, dateISO: fileDate(f) }));
+      openTextEditor({ title, path: `${tab.dir}/${f}`, labelDefs: tab.labels ? labelDefs : undefined, withTitle: true, dateISO: fileDate(f) }));
     view.append(card);
   });
   if (n > shown) {
@@ -1006,7 +1006,7 @@ function render() {
 
 async function init() {
   state.listFailed = false;
-  const [tabelas, diario, insights, genetica] = await Promise.all(['tabelas', 'diario', 'insights', 'genetica'].map(listDir));
+  const [tabelas, diario, insights, genetica, comparacao] = await Promise.all(['tabelas', 'diario', 'insights', 'genetica', 'comparacao'].map(listDir));
   const csvs = (tabelas ?? DEFAULT_TABLES).filter((f) => /\.csv$/i.test(f));
   const rank = (f) => { const i = DEFAULT_TABLES.indexOf(f); return i < 0 ? DEFAULT_TABLES.length : i; };
   csvs.sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
@@ -1017,6 +1017,8 @@ async function init() {
       one: 'entrada', many: 'entradas', add: 'Nova entrada', none: 'Nenhuma entrada ainda.' },
     { id: 'insights', label: 'Insights', kind: 'md', dir: 'insights', files: mds(insights), labels: 'insights/labels.csv',
       one: 'insight', many: 'insights', add: 'Novo insight', none: 'Nenhum insight ainda.' },
+    { id: 'comparacao', label: 'Selegilina x Rasagilina', kind: 'md', dir: 'comparacao', files: mds(comparacao), labels: null,
+      one: 'entrada', many: 'entradas', add: 'Nova entrada', none: 'Nenhuma entrada ainda.' },
     ...csvs.map((f) => ({ id: f, label: label(f), kind: 'csv', path: `tabelas/${f}` })),
     { id: 'genetica', label: 'Análise Genética', kind: 'md', dir: 'genetica', files: mds(genetica), labels: 'genetica/labels.csv',
       one: 'análise', many: 'análises', add: 'Nova análise', none: 'Nenhuma análise ainda.' },
