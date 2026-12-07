@@ -40,7 +40,8 @@
     font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   button, input, textarea { font: inherit; color: inherit; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  .wrap { max-width: 1140px; margin: 0; padding: 0 20px 0 32px; }
+  @media (max-width: 720px) { .wrap { padding: 0 16px; } }
   header .wrap {
     display: flex; flex-wrap: wrap; gap: 12px 24px;
     align-items: center; justify-content: space-between;
