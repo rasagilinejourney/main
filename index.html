@@ -765,6 +765,7 @@ async function renderCsv(tab) {
     recs.sort((a, b) => (parseDate(b[dateCol]) ?? 0) - (parseDate(a[dateCol]) ?? 0));
   }
   const numCols = head.filter((h) => h !== dateCol && filled(h).length && filled(h).every((v) => parseNum(v) != null));
+  $('#period').hidden = !dateCol;
 
   view.innerHTML = '';
   const count = recs.length === 1 ? '1 registro' : `${recs.length} registros`;
