@@ -45,6 +45,7 @@
   }
   h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
   .period { display: flex; gap: 4px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
+  .period[hidden] { display: none; }
   .period button {
     border: 0; background: none; color: var(--text-secondary);
     font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
@@ -88,6 +89,7 @@
   .entry > header a { font-size: 12px; color: var(--text-secondary); }
   .md h3, .md h4, .md h5, .md h6 { margin: 14px 0 4px; font-size: 14px; }
   .md h3 { font-size: 15px; }
+  .md > :first-child { margin-top: 0; }
   .md p, .md ul { margin: 4px 0; }
   .md ul { padding-left: 20px; }
   .md table { width: auto; margin: 6px 0; }
@@ -117,7 +119,8 @@
 <script>
 const FALLBACK = { owner: 'rasagilinejourney', repo: 'main' };
 const BRANCH = 'main';
-const DEFAULT_TABLES = ['registro-diario.csv', 'efeitos.csv'];
+const DEFAULT_TABLES = ['efeitos.csv'];
+const INDEX_FILE = 'index.md';
 const PERIODS = [['7 dias', 7], ['30 dias', 30], ['90 dias', 90], ['Tudo', null]];
 const PAGE_SIZE = 10;
 
@@ -447,6 +450,18 @@ async function renderMd(tab) {
   }
 }
 
+async function renderPage(tab) {
+  let src = '';
+  try { src = await fetchText(tab.path); } catch (e) { /* arquivo ainda nao existe */ }
+  if (state.tab !== tab.id) return;
+  view.innerHTML = '';
+  view.append(el(`<div class="bar"><span></span>
+    <a class="btn" href="${GH}/edit/${BRANCH}/${esc(tab.path)}" target="_blank" rel="noopener">Editar</a>
+  </div>`));
+  const html = md(src);
+  view.append(el(`<article class="card entry"><div class="md">${html || '<p class="muted">Nada escrito ainda.</p>'}</div></article>`));
+}
+
 function render() {
   const tabs = $('#tabs');
   tabs.innerHTML = '';
@@ -464,7 +479,9 @@ function render() {
   }
   tip.hidden = true;
   const tab = state.tabs.find((t) => t.id === state.tab);
-  if (!tab) { view.innerHTML = '<div class="card empty">Nenhuma tabela encontrada.</div>'; return; }
+  if (!tab) { view.innerHTML = '<div class="card empty">Nada encontrado.</div>'; return; }
+  period.hidden = tab.kind === 'page';
+  if (tab.kind === 'page') return renderPage(tab);
   return tab.kind === 'csv' ? renderCsv(tab) : renderMd(tab);
 }
 
@@ -475,6 +492,7 @@ async function init() {
   csvs.sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
   const mds = (list) => (list || []).filter((f) => /\.md$/i.test(f) && !/^readme\.md$/i.test(f)).sort().reverse();
   state.tabs = [
+    { id: 'index', label: 'Index', kind: 'page', path: INDEX_FILE },
     ...csvs.map((f) => ({ id: f, label: label(f), kind: 'csv', path: `tabelas/${f}` })),
     { id: 'diario', label: 'Diário', kind: 'md', dir: 'diario', files: mds(diario) },
     { id: 'reports', label: 'Reports', kind: 'md', dir: 'reports', files: mds(reports) },

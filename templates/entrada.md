@@ -1,11 +1,5 @@
 # AAAA-MM-DD
 
-## Dose
-
-- Hora:
-- Dose (mg):
-- Tomou com comida? (sim/não):
-
 ## Como foi o dia
 
 - Sono (horas e qualidade 1-5):
